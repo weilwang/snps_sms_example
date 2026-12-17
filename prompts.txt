@@ -1,0 +1,17 @@
+Generate an example sms inserted 1 port and 2 port srams with tap  controller connected. Use at speed clock for mbist. 
+note that trst is low active but don’t use trst_n as its name.
+
+create a test bench for the top module.
+Default value trst 0, tms 1, tdi 0, and tck 0.
+Generate at speed function clock with configurable period default 1ns using $value$plusargs during run.
+Generate tck with configurable period default 100ns using $value$plusargs during run.
+Use file IO to read a csv file default test_sequence.csv using $value$plusargs during run, including the following 7 columns:
+step,TRST,TMS,TDI,TDO,MASK,Repeat_cyc
+Skip the first row of the csv file.
+On negedge tck, read a csv line, after a fraction of TCK, apply trst and tms, 
+if MASK is high, compare the TDO with that is from the TAP controller, issue uvm error for mismatch.
+On the next posegde tck, after a fraction of TCK,  apply tdi.
+repeat repeat_cyc-1 tck cycles.
+Note that the fraction should be also configurable default 0.1 using $value$plusargs during run.
+Please also dump vcd file.
+Note that, don’t use tdo_oe when checking. Trst is active low.
