@@ -1,0 +1,76 @@
+!=============================================================================
+! SVF for sms_inserted_top.v
+!
+! TAP Instructions:
+!   4'h0  BYPASS
+!   4'h1  SMS_CTRL   (write control register)
+!   4'h2  SMS_STAT   (read status register)
+!
+! SMS Control Register (sms_ctrl[7:0]):
+!   [0]   = enable
+!   [1]   = start
+!   [7:4] = select  (4'h0 = 1-port, 4'h1 = 2-port)
+!
+! SMS Status Register (sms_status[7:0]):
+!   [0] = done (1p or 2p)
+!   [1] = fail (1p or 2p)
+!
+! TRST is active-low.
+!=============================================================================
+
+TRST OFF;
+ENDIR IDLE;
+ENDDR IDLE;
+
+!-----------------------------------------------------------
+! Reset TAP (TRST is active-low)
+!-----------------------------------------------------------
+STATE RESET;
+RUNTEST 5 TCK;
+
+!-----------------------------------------------------------
+! Load SMS Control Instruction (IR = 4'h1)
+! Start BIST on 1-port SRAM
+! select=4'h0, enable=1, start=1 → 8'h03
+!-----------------------------------------------------------
+SIR 4 TDI (1);
+SDR 8 TDI (03);
+
+STATE IDLE;
+RUNTEST 20 TCK;
+
+! Wait for BIST to complete (example – adjust as needed)
+RUNTEST 2000 TCK;
+
+!-----------------------------------------------------------
+! Load SMS Status Instruction (IR = 4'h2)
+! Capture and shift out status
+! Expect done=1, fail=0 → 8'h01
+!-----------------------------------------------------------
+SIR 4 TDI (2);
+SDR 8 TDI (00) TDO (01) MASK (03);
+
+!-----------------------------------------------------------
+! Start BIST on 2-port SRAM
+! select=4'h1, enable=1, start=1 → 8'h13
+!-----------------------------------------------------------
+SIR 4 TDI (1);
+SDR 8 TDI (13);
+
+STATE IDLE;
+RUNTEST 20 TCK;
+RUNTEST 2000 TCK;
+
+! Read status again (expect done=1, fail=0)
+SIR 4 TDI (2);
+SDR 8 TDI (00) TDO (01) MASK (03);
+
+!-----------------------------------------------------------
+! Return to BYPASS
+!-----------------------------------------------------------
+SIR 4 TDI (0);
+STATE IDLE;
+
+!=============================================================================
+! End of test
+!=============================================================================
